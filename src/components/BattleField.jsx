@@ -109,6 +109,8 @@ function BattleField() {
       return
     }
 
+    const cardId = selectedCard.id
+
     if (selectedCard.type === 'teddy') {
       setEnergy((prev) => prev - selectedCard.stats.energy)
       setField((prev) => [
@@ -124,11 +126,12 @@ function BattleField() {
     }
 
     if (selectedCard.type === 'action') {
-      setEnergy((prev) => Math.max(0, prev - selectedCard.stats.energyCost))
-      if (selectedCard.id === 'action-snack') {
-        setEnergy((prev) => Math.min(maxEnergy, prev + 2))
+      const baseCost = selectedCard.stats.energyCost
+      let bonus = 0
+      if (cardId === 'action-snack') {
+        bonus = 2
         addLog('Sneaky Snack recharges 2 energy.')
-      } else if (selectedCard.id === 'action-lullaby') {
+      } else if (cardId === 'action-lullaby') {
         setField((prev) =>
           prev.map((teddy) => ({
             ...teddy,
@@ -142,6 +145,9 @@ function BattleField() {
       } else {
         addLog(`${selectedCard.name} rattles the arena.`)
       }
+      setEnergy((prev) =>
+        Math.min(maxEnergy, Math.max(0, prev - baseCost + bonus)),
+      )
     }
 
     if (selectedCard.type === 'equipment') {
@@ -150,8 +156,8 @@ function BattleField() {
         return
       }
       setEnergy((prev) => Math.max(0, prev - 1))
-      setField((prev) =>
-        prev.map((teddy, index) =>
+      setField((prev) => {
+        const updated = prev.map((teddy, index) =>
           index === 0
             ? {
                 ...teddy,
@@ -161,12 +167,13 @@ function BattleField() {
                   teddy.bonusDefense + (selectedCard.stats.defense || 0),
               }
             : teddy,
-        ),
-      )
-      addLog(`${selectedCard.name} equipped to ${field[0].name}.`)
+        )
+        addLog(`${selectedCard.name} equipped to ${updated[0].name}.`)
+        return updated
+      })
     }
 
-    setHand((prev) => prev.filter((card) => card.id !== selectedCard.id))
+    setHand((prev) => prev.filter((card) => card.id !== cardId))
     setSelectedCardId(null)
   }
 
